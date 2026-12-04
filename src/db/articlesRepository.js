@@ -1,5 +1,5 @@
-const { connect } = require('./connection');
-const { ObjectId } = require('mongodb');
+const { connect } = require("./connection");
+const { ObjectId, Long } = require("mongodb");
 
 /**
  * Tarea 2: Repositorio de artículos con driver nativo de MongoDB.
@@ -7,7 +7,7 @@ const { ObjectId } = require('mongodb');
 
 async function getCollection() {
   const db = await connect();
-  return db.collection('articles');
+  return db.collection("articles");
 }
 
 /**
@@ -16,6 +16,11 @@ async function getCollection() {
  */
 async function findAll() {
   // TODO
+  const collection = await getCollection();
+  const publishedArtiles = collection.find({ published: true }).toArray();
+  console.log(publishedArtiles);
+
+  return publishedArtiles;
 }
 
 /**
@@ -26,6 +31,13 @@ async function findAll() {
 async function findById(id) {
   // TODO: recuerda convertir id a ObjectId con new ObjectId(id)
   // y capturar el error si el id no tiene formato válido
+  try {
+    const collection = await getCollection();
+    const article = collection.findOne({ _id: new ObjectId(id) });
+    return article;
+  } catch (error) {
+    return null;
+  }
 }
 
 /**
@@ -35,6 +47,13 @@ async function findById(id) {
  */
 async function create(data) {
   // TODO
+  // console.log(data);
+  const collection = await getCollection();
+  const result = await collection.insertOne(data);
+  return {
+    ...data,
+    _id: result.insertedId.toString(),
+  };
 }
 
 /**
@@ -45,6 +64,13 @@ async function create(data) {
  */
 async function update(id, data) {
   // TODO: usa findOneAndUpdate con { returnDocument: 'after' }
+  const collection = await getCollection();
+  const updatedArticle = await collection.findOneAndUpdate(
+    { _id: new ObjectId(id) },
+    { $set: data },
+    { returnDocument: "after" },
+  );
+  return updatedArticle;
 }
 
 /**
@@ -54,6 +80,9 @@ async function update(id, data) {
  */
 async function remove(id) {
   // TODO
+  const collection = await getCollection();
+  const result = await collection.deleteOne({ _id: new ObjectId(id) });
+  return result.deletedCount ? true : false
 }
 
 module.exports = { findAll, findById, create, update, remove };
